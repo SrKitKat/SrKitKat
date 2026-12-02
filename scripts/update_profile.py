@@ -83,12 +83,9 @@ def fetch():
         for name, count in get(repo["languages_url"]).items():
             languages[name] = languages.get(name, 0) + count
     days, pulls = calendar()
-    profile_repo = next((repo for repo in repos if repo["name"].lower() == LOGIN.lower()), None)
     return dict(repos=user["public_repos"], followers=user["followers"], following=user["following"],
                 stars=sum(repo["stargazers_count"] for repo in repos), languages=languages, days=days,
-                pulls=pulls, profile_repo=profile_repo and {
-                    k: profile_repo[k] for k in ("stargazers_count", "forks_count", "html_url")
-                })
+                pulls=pulls)
 
 
 def write_svg(name, width, height, title, content):
@@ -102,7 +99,7 @@ def write_svg(name, width, height, title, content):
 
 def label(x, y, value, size=16, color=INK, weight=400):
     return (f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}" '
-            f'font-family="system-ui,sans-serif">{html.escape(str(value))}</text>')
+            f'font-family="Segoe UI,DejaVu Sans,Arial,sans-serif">{html.escape(str(value))}</text>')
 
 
 def panel(title):
@@ -125,96 +122,124 @@ def draw_cells(grid, size):
                    for x, y, level, _ in grid.values())
 
 
-def runners(days, name, pacman):
-    grid = cells(days, 16, 28, 54)
-    cols = sorted(set(col for col, _ in grid))
-    route = [grid[col, row] for col in cols for row in
-             (range(7) if col % 2 == 0 else range(6, -1, -1)) if (col, row) in grid]
-    path = "M" + "L".join(f"{x+6},{y+6}" for x, y, _, _ in route)
-    runner = '<path fill="#ffcf70" d="M0 0L7 -5A8 8 0 1 0 7 5Z"/>' if pacman else (
-        '<rect x="-7" y="-7" width="14" height="14" rx="3" fill="#7ff2c8"/>'
-        '<path d="M2-4h2v2H2zm0 6h2v2H2z" fill="#161220"/>')
-    duration = 45
-    length = [0.0]
-    for a, b in zip(route, route[1:]):
-        length.append(length[-1] + ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5)
-    effects = []
-    for instant, (x, y, level, _) in zip(length, route):
-        if not level:
-            continue
-        fraction = instant / length[-1]
-        start = max(.0001, fraction)
-        end = min(.9999, start + .012)
-        if end <= start:
-            continue
-        burst = min(.99998, start + .004)
-        effects.append(f'<rect x="{x}" y="{y}" width="12" height="12" rx="2" fill="#222033" opacity="0">'
-                       f'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;{start:.6f};'
-                       f'{end:.6f};.99999;1" dur="{duration}s" repeatCount="indefinite"/></rect>'
-                       f'<circle cx="{x+6}" cy="{y+6}" r="2" fill="#f3bfff" opacity="0">'
-                       f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;{start:.6f};'
-                       f'{burst:.6f};{end:.6f};1" dur="{duration}s" repeatCount="indefinite"/></circle>')
-    tails = "" if pacman else "".join(
-        f'<rect x="-5" y="-5" width="10" height="10" rx="2" fill="#4bd4ae" opacity="{1-i*.14}">'
-        f'<animateMotion path="{path}" begin="{i*.17}s" dur="{duration}s" repeatCount="indefinite"/></rect>'
-        for i in range(4, 0, -1))
-    write_svg(name, 900, 184, "Pac-Man no calendário público" if pacman else "Snake no calendário público",
-              '<rect width="900" height="184" rx="16" fill="#12111e"/>'
-              + label(28, 32, "PAC-MAN / CALENDÁRIO" if pacman else "SNAKE / CALENDÁRIO", 18, ACCENT, 700)
-              + draw_cells(grid, 12) + "".join(effects) + tails
-              + f'<g>{runner}<animateMotion id="cycle" path="{path}" rotate="auto" dur="{duration}s" repeatCount="indefinite"/></g>')
+def render_dashboard(data):
+    from collections import Counter
+
+    days = [(dt.date.fromisoformat(date), count, level) for date, count, level in data["days"]]
+    total = sum(count for _, count, _ in days)
+    active = sum(count > 0 for _, count, _ in days)
+    month_labels = "Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez".split()
+    month_counts = Counter()
+    for date, count, _ in days:
+        month_counts[date.strftime("%Y-%m")] += count
+    ordered_months = sorted(month_counts)[-12:]
+    peak = max(1, *(month_counts[key] for key in ordered_months))
+    palette = ["#272036","#453161","#69469d","#9d63df","#dbabff"]
+    lime = "#96f2db"
+    colors = ["#c69af8","#78daca","#84a3ff","#f29bbf"]
+    defs = ('<defs><linearGradient id="shell" x2="1" y2="1"><stop stop-color="#1c142c"/>'
+            '<stop offset="1" stop-color="#100f1c"/></linearGradient><linearGradient id="bar" x2="0" y2="1">'
+            '<stop stop-color="#c692ff"/><stop offset="1" stop-color="#57368c"/></linearGradient></defs>')
+
+    def rect(x,y,w,h,fill,rx=8,stroke=None):
+        edge = f' stroke="{stroke}"' if stroke else ""
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}"{edge}/>'
+
+    def format_number(n):
+        return f"{n:,}".replace(",", ".")
+
+    def platane_calendar(x, y, width, height):
+        source = ET.fromstring((ASSETS / "platane-calendar.svg").read_bytes())
+        namespace = "{http://www.w3.org/2000/svg}"
+        if source.tag != namespace + "svg" or "viewBox" not in source.attrib:
+            raise ValueError("Invalid Platane calendar")
+        style = source.find(namespace + "style")
+        if style is None or not style.text:
+            raise ValueError("Platane calendar lacks animation")
+        style.text = re.sub(r"--cs:[^;}]+", "--cs:#ba82ff", style.text)
+        style.text, replacements = re.subn(r"\b(\d+)ms\b", lambda match: f"{int(match[1]) * 2}ms", style.text)
+        if not replacements:
+            raise ValueError("Platane calendar lacks a millisecond animation duration")
+        if any(node.tag not in {namespace + name for name in ("svg", "rect", "g", "desc", "style")}
+               for node in source.iter()):
+            raise ValueError("Unexpected element in the Platane calendar")
+        if any(attr.rsplit("}", 1)[-1].lower().startswith(("on", "href"))
+               for node in source.iter() for attr in node.attrib):
+            raise ValueError("Unexpected link or event handler in the Platane calendar")
+        ET.register_namespace("", namespace[1:-1])
+        source.attrib.update(x=str(x), y=str(y), width=str(width), height=str(height),
+                             preserveAspectRatio="xMidYMid meet")
+        return ET.tostring(source, encoding="unicode")
+
+    def month_panel(x,y,w):
+        body=rect(x,y,w,168,"#171326",13,"#453654")
+        body+=label(x+15,y+27,"Atividade por mês",17,INK,700)
+        g=(w-34)/len(ordered_months)
+        for i,key in enumerate(ordered_months):
+            count=month_counts[key]
+            h=max(2,round(count/peak*66))
+            gx=x+18+i*g
+            bar=rect(gx,y+124-h,g-7,h,"url(#bar)",3)
+            body+=bar.replace("/>",f"><title>{key} · {count} contribuições</title></rect>")
+            body+=label(gx,y+144,month_labels[int(key[-2:])-1],9,MUTED)
+            if count==peak:
+                body+=label(gx,y+121-h,format_number(count),10,lime,700)
+        return body
+
+    def languages(x,y,w):
+        body=rect(x,y,w,168,"#171326",13,"#453654")
+        body+=label(x+15,y+27,"Linguagens públicas",17,INK,700)
+        counts=sorted(data["languages"].items(),key=lambda item:-item[1])
+        denominator=sum(value for _,value in counts)
+        if not denominator:
+            return body+label(x+15,y+90,"Sem código público classificado",15,MUTED)
+        shown=counts[:3]+([("Outras",sum(n for _,n in counts[3:]))] if len(counts)>3 else [])
+        for i,(name,count) in enumerate(shown):
+            left=x+15
+            yy=y+58+21*i
+            portion=count/denominator
+            bar=w-140
+            body+=label(left,yy,name[:13],12,colors[i],700)
+            body+=rect(left+90,yy-8,bar,6,"#2c223f",3)
+            body+=rect(left+90,yy-8,round(portion*bar,2),6,colors[i],3)
+            body+=label(x+w-33,yy,str(round(portion*100,1)).replace(".",",").removesuffix(",0")+"%",9,INK)
+        return body
+
+    for mobile in (False,True):
+        width,height=(418,689) if mobile else (960,581)
+        body=defs+rect(1,1,width-2,height-2,"url(#shell)",17,"#614777")
+        body+='<path d="M21 2H133l9 7h63l9-7h75" fill="none" stroke="#ac79e2" stroke-width="2"/>'
+        body+=label(22,33,"ATIVIDADE NO GITHUB",13,"#cda4f5",700)
+        body+=label(20,87,format_number(total),48,"#f0e1ff",700)
+        body+=label(22,111,f"Contribuições públicas · {format_number(active)} dias ativos",15,lime,600)
+        facts=[("Repositórios",data["repos"]),("Seguidores",data["followers"]),("Seguindo",data["following"]),("Estrelas",data["stars"])]
+        chipw=90 if mobile else 104
+        for n,(caption,amount) in enumerate(facts):
+            tx=(22+n*94) if mobile else (487+n*111)
+            ty=150 if mobile else 49
+            body+=rect(tx,ty,chipw,53,"#211833",9,"#514061")
+            body+=label(tx+10,ty+25,format_number(amount),20,"#edd4ff",700)
+            body+=label(tx+10,ty+43,caption,10,MUTED)
+        if mobile:
+            body+=label(22,229,"Calendário de contribuições",14,INK,700)
+            body+=platane_calendar(12,233,394,90)
+            charts_y=333
+            body+=month_panel(17,charts_y,width-34)+languages(17,charts_y+175,width-34)
+        else:
+            body+=label(22,154,"Calendário de contribuições",17,INK,700)
+            body+=platane_calendar(21,157,917,200)
+            legend_x=760
+            body+=label(legend_x,369,"Menos",10,MUTED)
+            for i,color in enumerate(palette):
+                body+=rect(legend_x+39+i*14,359,11,11,color,2)
+            body+=label(legend_x+114,369,"Mais",10,MUTED)
+            body+=month_panel(21,390,452)+languages(486,390,453)
+        write_svg("dashboard-mobile.svg" if mobile else "dashboard.svg",width,height,
+                  f"{total} contribuições públicas em {active} dias ativos.",body)
 
 
 def render(data):
-    days = data["days"]
-    total = sum(day[1] for day in days)
-    stats = panel("Perfil público")
-    rows = [("Repositórios", data["repos"]), ("Seguidores", data["followers"]),
-            ("Seguindo", data["following"]), ("Estrelas recebidas", data["stars"]),
-            ("Contribuições no período", total)]
-    if data["pulls"] is not None:
-        rows.append(("PRs no período", data["pulls"]))
-    for index, (name, value) in enumerate(rows):
-        y = 54 + index * 20
-        stats += label(17, y, name, 13, MUTED) + label(258, y, value, 13, ACCENT, 700)
-    langs = panel("Linguagens públicas")
-    items = sorted(data["languages"].items(), key=lambda row: -row[1])
-    total_bytes = sum(value for _, value in items)
-    if total_bytes:
-        shown = items[:4] + ([("Outras", sum(v for _, v in items[4:]))] if len(items) > 4 else [])
-        for index, (name, value) in enumerate(shown):
-            y = 58 + index * 22
-            percent = 100 * value / total_bytes
-            width = max(1, 83 * percent / 100)
-            langs += label(17, y, name[:19], 12, MUTED) + label(252, y, f"{percent:.1f}%", 12, INK)
-            langs += f'<rect x="155" y="{y-7}" width="83" height="5" rx="2" fill="#2a2340"/>'
-            langs += (f'<rect x="155" y="{y-7}" width="{width}" height="5" rx="2" fill="{HEAT[index%4+1]}">'
-                      f'<animate attributeName="width" from="0" to="{width}" dur=".9s"/></rect>')
-    else:
-        langs += label(17, 70, "Sem código público classificado", 15, MUTED)
-        langs += label(17, 98, "Projetos privados não entram no cálculo.", 12, MUTED)
-    chart = panel("Contribuições")
-    chart += draw_cells(cells(days, 5.3, 18, 63), 4.2)
-    chart += label(17, 130, f"{total:,} contribuições no calendário público".replace(",", "."), 13, MUTED)
-    chart += label(17, 152, f"{days[0][0]}  →  {days[-1][0]}", 12, ACCENT)
-    for vertical in (False, True):
-        width, height = (320, 564) if vertical else (984, 180)
-        parts = [stats, langs, chart]
-        body = "".join(
-            f'<g transform="translate({0 if vertical else i*332} {i*192 if vertical else 0})">{part}</g>'
-            for i, part in enumerate(parts)
-        )
-        write_svg("dashboard-mobile.svg" if vertical else "dashboard.svg", width, height,
-                  f"Painéis públicos de {LOGIN}. {total} contribuições no período.", body)
-    for name, pacman in [("snake.svg", False), ("pacman.svg", True)]:
-        runners(days, name, pacman)
-    repo = data["profile_repo"]
-    if repo:
-        title = f"SrKitKat: {repo['stargazers_count']} estrelas e {repo['forks_count']} forks"
-        write_svg("profile-repo.svg", 320, 56, title,
-                  '<rect x=".5" y=".5" width="319" height="55" rx="12" fill="#12111e" stroke="#3e305a"/>'
-                  + label(14, 23, "SrKitKat / README", 15, INK, 700)
-                  + label(14, 43, f"{repo['stargazers_count']} estrelas  ·  {repo['forks_count']} forks", 12, MUTED))
+    render_dashboard(data)
 
 
 if __name__ == "__main__":
@@ -224,5 +249,3 @@ if __name__ == "__main__":
     if snapshot and not snapshot.exists():
         snapshot.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     render(data)
-
-
