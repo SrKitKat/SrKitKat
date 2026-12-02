@@ -11,27 +11,11 @@
 </picture>
 </div>
 
-<p align="center">
-  <a href="#projetos-em-destaque">Projetos</a> ·
-  <a href="#tecnologias">Tecnologias</a> ·
-  <a href="#minhas-estatísticas">Estatísticas</a> ·
-  <a href="#vamos-nos-conectar">Contato</a>
-</p>
-
-## Sobre mim
-
 <picture>
-  <source media="(max-width: 520px) and (prefers-reduced-motion: reduce)" srcset="assets/sobre-mim-mobile-still.webp">
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/sobre-mim-still.webp">
-  <source media="(max-width: 520px)" srcset="assets/sobre-mim-mobile.gif">
-  <img width="570" src="assets/sobre-mim.gif" alt="Raldnei Miguel. Desenvolvedor Full Stack de Pernambuco. Crio aplicações web, desktop e Android, além de automações e interfaces em tempo real. De um launcher para jogos Flash a uma plataforma de digitação em tempo real.">
-</picture>
-
-## Tecnologias
-
-<picture>
-  <source media="(max-width: 520px)" srcset="assets/stack-mobile.svg">
-  <img src="assets/stack.svg" width="570" alt="Interfaces e vídeo: HTML5, CSS3, JavaScript, TypeScript, React, Next.js, Tailwind CSS, HLS.js. Back-end, dados e tempo real: Node.js, Python, C#, Supabase, PostgreSQL, Ably. Desktop, Android e automação: Electron, .NET, Windows Forms, CefSharp, Capacitor, AutoHotkey. Testes e entrega: Vitest, Git, GitHub Actions, Vercel">
+  <source media="(max-width: 680px) and (prefers-reduced-motion: reduce)" srcset="assets/intro-mobile-still.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/intro-still.webp">
+  <source media="(max-width: 680px)" srcset="assets/intro-mobile.gif">
+  <img src="assets/intro.gif" width="960" alt="Sobre mim. Raldnei Miguel. Desenvolvedor Full Stack de Pernambuco. Crio aplicações web, desktop e Android, além de automações e interfaces em tempo real. De um launcher para jogos Flash a uma plataforma de digitação em tempo real. Tech Stack. Interfaces e vídeo: HTML5, CSS3, JavaScript, TypeScript, React, Next.js, Tailwind CSS, HLS.js. Back-end, dados e tempo real: Node.js, Python, C#, Supabase, PostgreSQL, Ably. Desktop, Android e automação: Electron, .NET, Windows Forms, CefSharp, Capacitor, AutoHotkey. Testes e entrega: Vitest, Git, GitHub Actions, Vercel">
 </picture>
 
 <img src="assets/divider.svg" width="960" alt="">
@@ -42,8 +26,6 @@
   <source media="(max-width: 620px)" srcset="assets/dashboard-mobile.svg">
   <img src="assets/dashboard.svg" width="960" alt="Calendário de contribuições do GitHub com cobrinha animada, dias ativos, atividade por mês, indicadores do perfil e linguagens públicas">
 </picture>
-
-<img src="assets/divider.svg" width="960" alt="">
 
 ## Projetos em destaque
 
@@ -69,6 +51,8 @@
   <img src="assets/botflix.webp" width="960" alt="BotFlix. Aplicativo de mídia com busca, favoritos e reprodução. TypeScript · Next.js · Capacitor · HLS.js. Tela de carregamento do catálogo, com o tema de Natal, apresentada em um monitor e num mockup de celular.">
 </picture>
 </p>
+
+<img src="assets/divider.svg" width="960" alt="">
 
 <div align="center">
   <h2>Vamos nos conectar?</h2>
