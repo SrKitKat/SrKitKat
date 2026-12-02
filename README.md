@@ -1,13 +1,13 @@
 <div align="center">
   <picture>
-    <source media="(max-width: 550px) and (prefers-reduced-motion: reduce)" srcset="assets/hero-mobile-still.webp">
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.webp">
-    <source media="(max-width: 550px)" srcset="assets/hero-mobile.gif">
-    <img src="assets/hero.gif" width="960" alt="SrKitKat. Desenvolvedor Full Stack. Quarto em pixel art com uma cidade ao anoitecer, dois monitores e um gato dormindo.">
+    <source media="(max-width: 550px) and (prefers-reduced-motion: reduce)" srcset="assets/perfil-banner-mobile-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/perfil-banner-still.webp">
+    <source media="(max-width: 550px)" srcset="assets/perfil-banner-mobile.gif">
+    <img src="assets/perfil-banner.gif" width="960" alt="SrKitKat. Desenvolvedor Full Stack. Quarto em pixel art com uma cidade ao anoitecer, dois monitores e um gato dormindo.">
   </picture>
   <picture>
-  <source media="(max-width: 550px)" srcset="assets/quick-mobile.svg">
-  <img src="assets/quick.svg" width="960" alt="Pernambuco, Brasil · Desenvolvedor Full Stack · Sempre aprendendo">
+  <source media="(max-width: 550px)" srcset="assets/perfil-badges-mobile.svg">
+  <img src="assets/perfil-badges.svg" width="960" alt="Pernambuco, Brasil · Desenvolvedor Full Stack · Sempre aprendendo">
 </picture>
 </div>
 
@@ -23,8 +23,8 @@
 ## Minhas estatísticas
 
 <picture>
-  <source media="(max-width: 620px)" srcset="assets/dashboard-mobile.svg">
-  <img src="assets/dashboard.svg" width="960" alt="Calendário de contribuições do GitHub com cobrinha animada, dias ativos, atividade por mês, indicadores do perfil e linguagens públicas">
+  <source media="(max-width: 620px)" srcset="assets/perfil-atividade-mobile.svg">
+  <img src="assets/perfil-atividade.svg" width="960" alt="Calendário de contribuições do GitHub com cobrinha animada, dias ativos, atividade por mês, indicadores do perfil e linguagens públicas">
 </picture>
 
 ## Projetos em destaque

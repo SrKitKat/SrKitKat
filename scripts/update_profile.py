@@ -234,7 +234,7 @@ def render_dashboard(data):
                 body+=rect(legend_x+39+i*14,359,11,11,color,2)
             body+=label(legend_x+114,369,"Mais",10,MUTED)
             body+=month_panel(21,390,452)+languages(486,390,453)
-        write_svg("dashboard-mobile.svg" if mobile else "dashboard.svg",width,height,
+        write_svg("perfil-atividade-mobile.svg" if mobile else "perfil-atividade.svg",width,height,
                   f"{total} contribuições públicas em {active} dias ativos.",body)
 
 
