@@ -71,7 +71,6 @@
   <h2>Vamos nos conectar?</h2>
   <a href="https://github.com/SrKitKat"><img src="assets/contato-github.svg" width="139" alt="GitHub"></a>
   <a href="https://linkedin.com/in/raldnei-miguel-b9b0001a6"><img src="assets/contato-linkedin.svg" width="139" alt="LinkedIn"></a>
-  <a href="https://srkitkat-portfolio.vercel.app/"><img src="assets/contato-portfolio.svg" width="139" alt="Portfólio"></a>
   <a href="mailto:raldnei357@gmail.com"><img src="assets/contato-email.svg" width="139" alt="E-mail"></a>
   <p></p>
   <picture>
