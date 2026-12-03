@@ -50,10 +50,12 @@
 </p>
 
 <p align="center">
+<a href="https://www.dark-bot.duckdns.org/">
 <picture>
   <source media="(max-width: 560px)" srcset="assets/darkbot-mobile.webp">
   <img src="assets/darkbot.webp" width="960" alt="DarkBot. Launcher que mantém jogos Flash acessíveis, com interface adaptada a cada jogo e automação integrada. C# · .NET Framework · Windows Forms · CefSharp.">
 </picture>
+</a>
 </p>
 
 <p align="center">
