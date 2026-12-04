@@ -208,19 +208,16 @@ def render_dashboard(data):
                 body+=label(gx,y+121-h,format_number(count),10,lime,700)
         return body
 
-    language_panel_height = 202
+    counts = sorted(data["languages"].items(), key=lambda item: (-item[1], item[0]))
+    denominator = sum(value for _, value in counts)
+    language_panel_height = max(168, 55 + 21 * len(counts))
 
     def languages(x,y,w):
         body=rect(x,y,w,language_panel_height,"#171326",13,"#453654")
         body+=label(x+15,y+27,"Linguagens utilizadas",17,INK,700)
-        counts=sorted(data["languages"].items(),key=lambda item: (-item[1], item[0]))
-        denominator=sum(value for _,value in counts)
         if not denominator:
             return body+label(x+15,y+90,"Sem código classificado",15,MUTED)
-        shown = counts[:6]
-        if len(counts) > 6:
-            shown.append(("Outras", sum(value for _, value in counts[6:])))
-        for i,(name,count) in enumerate(shown):
+        for i,(name,count) in enumerate(counts):
             left=x+15
             yy=y+58+21*i
             portion=count/denominator
@@ -228,12 +225,14 @@ def render_dashboard(data):
             color=colors[i % len(colors)]
             body+=label(left,yy,name,12,color,700)
             body+=rect(left+142,yy-8,bar,6,"#2c223f",3)
-            body+=rect(left+142,yy-8,round(portion*bar,2),6,color,3)
-            body+=label(x+w-33,yy,str(round(portion*100,1)).replace(".",",").removesuffix(",0")+"%",9,INK)
+            body+=rect(left+142,yy-8,max(1,round(portion*bar,2)) if count else 0,6,color,3)
+            percent = "<0,1%" if 0 < portion < 0.001 else f"{portion * 100:.1f}".removesuffix(".0").replace(".", ",") + "%"
+            body+=label(x+w-39,yy,percent,9,INK)
         return body
 
     for mobile in (False,True):
-        width,height=(418,731) if mobile else (960,615)
+        width, language_y = (418, 508) if mobile else (960, 390)
+        height = language_y + language_panel_height + (21 if mobile else 23)
         body=defs+rect(1,1,width-2,height-2,"url(#shell)",17,"#614777")
         body+='<path d="M21 2H133l9 7h63l9-7h75" fill="none" stroke="#ac79e2" stroke-width="2"/>'
         body+=label(22,33,"ATIVIDADE NO GITHUB",13,"#cda4f5",700)
@@ -251,7 +250,7 @@ def render_dashboard(data):
             body+=label(22,229,"Calendário de contribuições",14,INK,700)
             body+=platane_calendar(12,233,394,90)
             charts_y=333
-            body+=month_panel(17,charts_y,width-34)+languages(17,charts_y+175,width-34)
+            body+=month_panel(17,charts_y,width-34)+languages(17,language_y,width-34)
         else:
             body+=label(22,154,"Calendário de contribuições",17,INK,700)
             body+=platane_calendar(21,157,917,200)
@@ -260,7 +259,7 @@ def render_dashboard(data):
             for i,color in enumerate(palette):
                 body+=rect(legend_x+39+i*14,359,11,11,color,2)
             body+=label(legend_x+114,369,"Mais",10,MUTED)
-            body+=month_panel(21,390,452)+languages(486,390,453)
+            body+=month_panel(21,390,452)+languages(486,language_y,453)
         write_svg("perfil-atividade-mobile.svg" if mobile else "perfil-atividade.svg",width,height,
                   f"{total} contribuições públicas em {active} dias ativos.",body)
 
