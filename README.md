@@ -35,7 +35,7 @@
 
 <picture>
   <source media="(max-width: 620px)" srcset="assets/perfil-atividade-mobile.svg">
-  <img src="assets/perfil-atividade.svg" width="960" alt="Calendário de contribuições do GitHub com cobrinha animada, dias ativos, atividade por mês, indicadores do perfil e linguagens públicas">
+  <img src="assets/perfil-atividade.svg" width="960" alt="Calendário de contribuições do GitHub com cobrinha animada, dias ativos, atividade por mês, indicadores do perfil e linguagens utilizadas">
 </picture>
 
 ## Projetos em destaque
