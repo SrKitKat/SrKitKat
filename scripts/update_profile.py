@@ -1,116 +1,3 @@
-"""Refresh public profile metrics and contribution art."""
-import datetime as dt
-import html
-import json
-import os
-import re
-import sys
-import urllib.error
-import urllib.request
-import xml.etree.ElementTree as ET
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "assets"
-LOGIN = "SrKitKat"
-API = "https://api.github.com"
-INK, MUTED, ACCENT = "#f0ecff", "#bfb3d3", "#c084fc"
-HEAT = ["#222033", "#35235b", "#583696", "#854be7", "#c084fc"]
-
-
-def get(url, query=None):
-    headers = {"User-Agent": "SrKitKat-profile-assets"}
-    token = os.environ.get("GH_TOKEN")
-    if token and url.startswith(API + "/"):
-        headers["Authorization"] = "Bearer " + token
-    body = json.dumps({"query": query}).encode() if query else None
-    if body:
-        headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(url, data=body, headers=headers)
-    with urllib.request.urlopen(request, timeout=25) as response:
-        raw = response.read().decode()
-        return json.loads(raw) if url.startswith(API + "/") else raw
-
-
-def calendar():
-    if os.environ.get("GH_TOKEN"):
-        try:
-            query = """
-            query {
-              user(login: "SrKitKat") {
-                contributionsCollection {
-                  totalPullRequestContributions
-                  contributionCalendar {
-                    weeks { contributionDays { date contributionCount contributionLevel } }
-                  }
-                }
-              }
-            }
-            """
-            collection = get(API + "/graphql", query)["data"]["user"]["contributionsCollection"]
-            levels = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
-            days = [
-                (day["date"], day["contributionCount"], levels.index(day["contributionLevel"]))
-                for week in collection["contributionCalendar"]["weeks"]
-                for day in week["contributionDays"]
-            ]
-            if days:
-                return sorted(days), collection["totalPullRequestContributions"]
-        except (urllib.error.HTTPError, KeyError, TypeError):
-            pass
-    # GitHub serves the same public calendar to signed-out visitors.
-    page = get(f"https://github.com/users/{LOGIN}/contributions")
-    tips = dict(re.findall(r'<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>\s*(No|[\d,]+) contributions? on', page))
-    days = []
-    for date, key, level in re.findall(r'data-date="([\d-]+)"\s+id="([^"]+)"\s+data-level="([0-4])"', page):
-        raw = tips[key]
-        days.append((date, 0 if raw == "No" else int(raw.replace(",", "")), int(level)))
-    if len(days) < 300:
-        raise ValueError("Incomplete public contribution calendar")
-    return sorted(days), None
-
-
-def fetch():
-    user = get(f"{API}/users/{LOGIN}")
-    repos = []
-    for page in range(1, 101):
-        batch = get(f"{API}/users/{LOGIN}/repos?per_page=100&page={page}")
-        repos.extend(repo for repo in batch if not repo["private"] and not repo["fork"])
-        if len(batch) < 100:
-            break
-    languages = {}
-    for repo in repos:
-        for name, count in get(repo["languages_url"]).items():
-            languages[name] = languages.get(name, 0) + count
-    days, pulls = calendar()
-    return dict(repos=user["public_repos"], followers=user["followers"], following=user["following"],
-                stars=sum(repo["stargazers_count"] for repo in repos), languages=languages, days=days,
-                pulls=pulls)
-
-
-def write_svg(name, width, height, title, content):
-    markup = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img"><title>{html.escape(title)}</title>{content}</svg>'
-    )
-    ET.fromstring(markup)
-    (ASSETS / name).write_text(markup, encoding="utf-8")
-
-
-def label(x, y, value, size=16, color=INK, weight=400):
-    return (f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}" '
-            f'font-family="Segoe UI,DejaVu Sans,Arial,sans-serif">{html.escape(str(value))}</text>')
-
-
-def panel(title):
-    return ('<rect x=".5" y=".5" width="319" height="179" rx="14" fill="#12111e" stroke="#3e305a"/>'
-            + label(17, 30, title, 18, INK, 700))
-
-
-def cells(days, step, x, y, width=53):
-    first = dt.date.fromisoformat(days[0][0])
-    origin = first - dt.timedelta(days=(first.weekday() + 1) % 7)
-    offsets = [(dt.date.fromisoformat(date) - origin).days for date, _, _ in days]
     overflow = max(0, offsets[-1] // 7 + 1 - width)
     return {(offset // 7 - overflow, offset % 7): (x + (offset // 7 - overflow) * step,
             y + offset % 7 * step, level, count) for offset, (_, count, level) in zip(offsets, days)
@@ -188,11 +75,11 @@ def render_dashboard(data):
 
     def languages(x,y,w):
         body=rect(x,y,w,168,"#171326",13,"#453654")
-        body+=label(x+15,y+27,"Linguagens públicas",17,INK,700)
+        body+=label(x+15,y+27,"Linguagens utilizadas",17,INK,700)
         counts=sorted(data["languages"].items(),key=lambda item:-item[1])
         denominator=sum(value for _,value in counts)
         if not denominator:
-            return body+label(x+15,y+90,"Sem código público classificado",15,MUTED)
+            return body+label(x+15,y+90,"Sem código classificado",15,MUTED)
         shown=counts[:3]+([("Outras",sum(n for _,n in counts[3:]))] if len(counts)>3 else [])
         for i,(name,count) in enumerate(shown):
             left=x+15
@@ -239,13 +126,3 @@ def render_dashboard(data):
 
 
 def render(data):
-    render_dashboard(data)
-
-
-if __name__ == "__main__":
-    ASSETS.mkdir(exist_ok=True)
-    snapshot = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    data = json.loads(snapshot.read_text(encoding="utf-8")) if snapshot and snapshot.exists() else fetch()
-    if snapshot and not snapshot.exists():
-        snapshot.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    render(data)
